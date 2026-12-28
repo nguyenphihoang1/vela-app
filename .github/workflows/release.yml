@@ -1,0 +1,23 @@
+# Đẩy nhánh "upload" gồm parts/*, SHA256 và VERSION: ghép lại, kiểm tra, đăng release rồi xoá nhánh
+name: Đăng file cài
+on:
+  push:
+    branches: [upload]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ghép và kiểm tra
+        run: |
+          cat parts/* > Vela-Setup.exe
+          echo "$(cat SHA256)  Vela-Setup.exe" | sha256sum -c
+      - name: Đăng release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=$(cat VERSION)
+          gh release create "v$V" Vela-Setup.exe --target main --title "Vela $V cho Windows" --notes "Windows 10/11, 64-bit. SHA-256: $(cat SHA256)"
+          git push origin --delete upload
